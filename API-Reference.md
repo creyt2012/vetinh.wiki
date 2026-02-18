@@ -2,7 +2,7 @@
 
 Hệ thống StarWeather cung cấp các giao diện lập trình ứng dụng (API) chuẩn RESTful. Dưới đây là danh mục chi tiết toàn bộ các đầu cuối (endpoints) hiện có.
 
-## [AUTH] Xac thuc (Authentication)
+## [AUTH] Xác Thực (Authentication)
 
 Tất cả các yêu cầu yêu cầu Header `X-API-KEY`. Bạn có thể quản lý khóa API trong phần Portals của mình.
 
@@ -22,7 +22,7 @@ X-API-KEY: your_api_key_here
 
 ---
 
-## [SAT] Ve tinh & Quy dao (Satellites)
+## [SAT] Vệ Tinh & Quỹ Đạo (Satellites)
 
 | Phương thức | Endpoint | Mô tả |
 | :--- | :--- | :--- |
@@ -34,7 +34,7 @@ X-API-KEY: your_api_key_here
 
 ---
 
-## [MET] Khi tuong & Du bao (Weather)
+## [MET] Khí Tượng & Dự Báo (Weather)
 
 | Phương thức | Endpoint | Mô tả |
 | :--- | :--- | :--- |
@@ -49,7 +49,7 @@ X-API-KEY: your_api_key_here
 
 ---
 
-## [STORM] Theo doi Thien tai (Storms & Risk)
+## [STORM] Theo Dõi Thiên Tai (Storms & Risk)
 
 | Phương thức | Endpoint | Mô tả |
 | :--- | :--- | :--- |
@@ -60,7 +60,7 @@ X-API-KEY: your_api_key_here
 
 ---
 
-## [ALRT] Logic Canh bao (Alerts)
+## [ALRT] Logic Cảnh Báo (Alerts)
 
 | Phương thức | Endpoint | Mô tả |
 | :--- | :--- | :--- |
@@ -70,7 +70,7 @@ X-API-KEY: your_api_key_here
 
 ---
 
-## [OPS] Quan ly Nhiem vu (Mission Control)
+## [OPS] Quản Lý Nhiệm Vụ (Mission Control)
 
 | Phương thức | Endpoint | Mô tả |
 | :--- | :--- | :--- |
@@ -81,7 +81,7 @@ X-API-KEY: your_api_key_here
 
 ---
 
-## [FIN] Thanh toan & Hang hai (Billing & Marine)
+## [FIN] Thanh Toán & Hàng Hải (Billing & Marine)
 
 | Phương thức | Endpoint | Mô tả |
 | :--- | :--- | :--- |
@@ -91,7 +91,7 @@ X-API-KEY: your_api_key_here
 
 ---
 
-## [ADM] Quan ly Ve tinh & Tram (Admin Assets)
+## [ADM] Quản Lý Vệ Tinh & Trạm (Admin Assets)
 
 Các đầu cuối dành cho khu vực quản trị, yêu cầu quyền `admin`.
 
@@ -105,7 +105,7 @@ Các đầu cuối dành cho khu vực quản trị, yêu cầu quyền `admin`.
 
 ---
 
-## [ADM] Quan tri He thong & Nguoi dung (System Admin)
+## [ADM] Quản Trị Hệ Thống & Người Dùng (System Admin)
 
 | Phương thức | Endpoint | Mô tả |
 | :--- | :--- | :--- |
@@ -117,7 +117,7 @@ Các đầu cuối dành cho khu vực quản trị, yêu cầu quyền `admin`.
 
 ---
 
-## [ADM] Tai chinh & Canh bao (Billing & Alert Settings)
+## [ADM] Tài Chính & Cảnh Báo (Billing & Alert Settings)
 
 | Phương thức | Endpoint | Mô tả |
 | :--- | :--- | :--- |
@@ -127,7 +127,7 @@ Các đầu cuối dành cho khu vực quản trị, yêu cầu quyền `admin`.
 
 ---
 
-## [INT] API Ban do Chien thuat (Internal Map)
+## [INT] API Bản Đồ Chiến Thuật (Internal Map)
 
 | Endpoint | Mô tả | Tham số |
 | :--- | :--- | :--- |
@@ -148,7 +148,7 @@ Các đầu cuối dành cho khu vực quản trị, yêu cầu quyền `admin`.
 
 ---
 
-## [SYS] Ha tang & Van hanh (Infrastructure)
+## [SYS] Hạ Tầng & Vận Hành (Infrastructure)
 
 | Phương thức | Endpoint | Mô tả |
 | :--- | :--- | :--- |
