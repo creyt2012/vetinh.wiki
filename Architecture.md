@@ -1,29 +1,69 @@
-# Kiến trúc Hệ thống StarWeather
+# Kiến Trúc Hệ Thống & Chiến Lược Mở Rộng
 
-StarWeather được xây dựng dựa trên nền tảng Laravel 11, tối ưu hóa cho hiệu suất cao và khả năng mở rộng quy mô lớn (Enterprise Scale).
+StarWeather được thiết kế theo kiến trúc **Monolithic-Distributed Hybrid**, tận dụng sức mạnh xử lý tập trung của Laravel đồng thời phân tán các tác vụ nặng thông qua hàng đợi Redis và các Node xử lý riêng biệt.
 
-## Công nghệ nền tảng
+---
 
-Cấu trúc công nghệ được lựa chọn để đảm bảo tính ổn định tối đa mà không phụ thuộc vào ảo hóa (Non-Dockerized approach):
+## [SVC] Hệ sinh thái Dịch vụ (Service Ecosystem)
 
-- Ngôn ngữ: PHP 8.3 với sự hỗ trợ của bộ nhớ đệm và xử lý luồng (FPM).
-- Cơ sở dữ liệu: MySQL 8.0 cho dữ liệu quan hệ và Redis cho dữ liệu luồng tốc độ cao.
-- Xử lý hàng đợi: Laravel Horizon quản lý hàng ngàn công việc xử lý dữ liệu mỗi giây.
-- Truyền tải thời gian thực: Laravel Reverb sử dụng giao thức WebSocket cho các cập nhật quỹ đạo vệ tinh.
+Dự án được thiết kế theo mô hình **Hybrid Microservices**:
 
-## Quy trình xử lý dữ liệu (Data Pipeline)
+1.  **Core Backend (Laravel/PHP)**: Quản lý API, xác thực, cơ sở dữ liệu và điều phối task.
+2.  **AI Core (FastAPI/Python)**: Microservice chuyên biệt xử lý Computer Vision và tính toán vật lý khí quyển từ ảnh vệ tinh.
+3.  **Real-time Engine (WebSockets)**: Phát sóng tọa độ vệ tinh và cảnh báo tức thời.
 
-Luồng dữ liệu trong StarWeather tuân thủ quy tắc "Data Fusion" - kết hợp nhiều nguồn tin để đạt độ chính xác cao nhất:
+## [PIPE] Luồng Dữ liệu (Data Pipeline)
 
-1. Thu thập: Các Jobs trong Laravel Horizon thực hiện lấy dữ liệu từ Himawari (JMA), Sentinel (Copernicus) và NORAD.
-2. Chuẩn hóa: Dữ liệu được đưa về định dạng Unified Weather State để dễ dàng truy vấn.
-3. Tính toán: Engine Analytics thực hiện tính toán độ phủ mây, lượng mưa và điểm rủi ro.
-4. Phân phối: Dữ liệu được lưu vào MySQL, đẩy lên Redis Cache và phát sóng qua WebSocket tới người dùng cuối.
+```mermaid
+graph TD
+    A[Satellite Data - Himawari/GOES] --> B[HimawariIngestJob]
+    B --> C{AI Analysis}
+    C -->|Image Data| D[AI Core Microservice]
+    D -->|Meteorological Metrics| B
+    B --> E[Database/L1 Cache]
+    E --> F[API V1 / Internal Map]
+    F --> G[Tactical Dashboard / Globe]
+```
 
-## Chiến lược mở rộng (Scaling Strategy)
+1.  **Ingestion**: `HimawariIngestJob` tải ảnh vệ tinh từ các nguồn public.
+2.  **Analysis**: AI Core xử lý pixel để derive ra nhiệt độ, áp suất và tốc độ gió.
+3.  **Propagation**: `SatellitePropagateJob` tính toán vị trí vệ tinh tiếp theo mỗi giây dựa trên TLE.
+4.  **Delivery**: Dữ liệu được đẩy lên frontend qua API hoặc WebSockets.
 
-Để hỗ trợ hàng triệu yêu cầu API mỗi ngày và hàng trăm nghìn người dùng đồng thời:
+## Phân Lớp Kiến Trúc (Architectural Layers)
 
-- Phân cấp Caching: Sử dụng Redis L1 để lưu trữ dữ liệu trạng thái mới nhất và CDN L2 cho các tệp tin hình ảnh vệ tinh nặng.
-- Tách biệt luồng xử lý: Các tác vụ tính toán nặng được thực hiện ở các hàng đợi ưu tiên (Priority Queues) tách biệt với luồng xử lý yêu cầu người dùng.
-- Phân vùng dữ liệu: Bảng ghi số liệu khí tượng (weather_metrics) được thiết kế để hỗ trợ phân vùng (partitioning) theo thời gian.
+Hệ thống được tổ chức thành 4 phân lớp logic chính:
+
+### 1. Lớp Ingestion (Thu Thập Dữ Liệu)
+Sử dụng các tiến trình daemon chạy ngầm (Laravel Horizon) để duy trì kết nối liên tục với các trạm cung cấp dữ liệu:
+- Orbital Stream: Kết nối với API của NORAD để lấy dữ liệu TLE mới nhất mỗi 24 giờ.
+- Weather Stream: Polling dữ liệu ảnh Himawari-9 mỗi 10 phút để đảm bảo tính thời sự của bản đồ mây toàn cầu.
+
+### 2. Lớp Processing & Analytics (Xử Lý & Phân Tích)
+Đây là nơi thực thi các thuật toán SGP4 và QAQC:
+- SGP4 Propagator: Chuyển đổi dữ liệu orbital thành tọa độ địa lý.
+- QA/QC Processor: Thực hiện kiểm tra tính nhất quán không gian và rào cản vật lý để loại bỏ dữ liệu nhiễu.
+
+### 3. Lớp Distribution (Phân Phối & Real-time)
+Dữ liệu sau khi xử lý được đẩy ra ngoài thông qua hai kênh:
+- RESTful API: Dành cho các bên thứ ba tích hợp dữ liệu.
+- WebSocket (Laravel Reverb): Phát sóng trực tiếp vị trí vệ tinh cho hàng ngàn người dùng đồng thời với độ trễ cực thấp.
+
+---
+
+## Chiến Lược Mở Rộng (Scaling Strategy)
+
+StarWeather được tối ưu hóa để chạy trên các server vật lý mạnh mẽ mà không cần ảo hóa, giúp giảm overhead và tăng hiệu năng tính toán:
+
+### 1. Phân Cấp Bộ Nhớ Đệm (Multi-level Caching)
+- L1 Cache (Redis): Lưu trữ "Hot States" - trạng thái hiện tại của tất cả vệ tinh đang hoạt động để truy xuất tức thì.
+- L2 Cache (Filesystem/CDN): Lưu trữ các tệp tin hình ảnh vệ tinh và radar đã qua xử lý.
+
+### 2. Quản Lý Hàng Đợi (Queue Orchestration)
+Sử dụng **Laravel Horizon** để giám sát và điều phối hàng trăm Worker. Các tác vụ được phân bổ vào các hàng đợi có ưu tiên khác nhau:
+- `high`: Dùng cho các cảnh báo bão và rủi ro khẩn cấp.
+- `satellite`: Dùng cho việc tính toán quỹ đạo định kỳ (Tham khảo [Thuật toán Orbit](Algorithms)).
+- `weather`: Dùng cho việc tải và xử lý ảnh vệ tinh nặng.
+
+### 3. Cấu Trúc Dữ Liệu Lớn (Big Data Handling)
+Bảng `weather_metrics` được thiết kế để hỗ trợ **Table Partitioning** theo tháng hoặc năm, cho phép truy vấn dữ liệu lịch sử hàng tỷ bản ghi mà không làm chậm hệ thống.
