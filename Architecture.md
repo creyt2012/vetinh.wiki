@@ -12,6 +12,8 @@ Dự án được thiết kế theo mô hình **Hybrid Microservices**:
 2.  **AI Core (FastAPI/Python)**: Microservice chuyên biệt xử lý Computer Vision và tính toán vật lý khí quyển từ ảnh vệ tinh.
 3.  **Real-time Engine (WebSockets)**: Phát sóng tọa độ vệ tinh và cảnh báo tức thời.
 
+![Mission Control](images/mission_control.png)
+
 ## [PIPE] Luong Du lieu (Data Pipeline)
 
 ```mermaid
@@ -48,6 +50,8 @@ Sử dụng các tiến trình daemon chạy ngầm (Laravel Horizon) để duy 
 Dữ liệu sau khi xử lý được đẩy ra ngoài thông qua hai kênh:
 - RESTful API: Dành cho các bên thứ ba tích hợp dữ liệu.
 - WebSocket (Laravel Reverb): Phát sóng trực tiếp vị trí vệ tinh cho hàng ngàn người dùng đồng thời với độ trễ cực thấp.
+
+![Tactical Map](images/tactical_map.png)
 
 ---
 
