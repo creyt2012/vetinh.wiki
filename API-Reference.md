@@ -1,10 +1,43 @@
 # API Reference (V1 Full Catalog)
 
-Hệ thống StarWeather cung cấp các giao diện lập trình ứng dụng (API) chuẩn RESTful. Dưới đây là danh mục chi tiết toàn bộ các đầu cuối (endpoints) hiện có.
+The StarWeather system provides standard RESTful Application Programming Interfaces (APIs). Below is a detailed directory of all currently available endpoints.
+---
 
-## [AUTH] Xác Thực (Authentication)
+### [CYCLE] API Request Lifecycle
+```mermaid
+graph LR
+    subgraph Client["Consumer"]
+        REQ["HTTP Request"]
+    end
 
-Tất cả các yêu cầu yêu cầu Header `X-API-KEY`. Bạn có thể quản lý khóa API trong phần Portals của mình.
+    subgraph Security["Security Layer"]
+        KEY["X-API-KEY Validation"]
+        SANCTUM["Sanctum/CSRF Check"]
+        LIMIT["Rate Limiter (Redis)"]
+    end
+
+    subgraph Processing["Application Logic"]
+        ROUTE["Route Dispatcher"]
+        VAL["Request Validator"]
+        CONTROLLER["Resource Controller"]
+        SVC["Scientific/Business Service"]
+    end
+
+    subgraph Storage["Persistence"]
+        DB[(MySQL Spatial)]
+        L1[(Redis Cache)]
+    end
+
+    REQ --> KEY --> SANCTUM --> LIMIT
+    LIMIT --> ROUTE --> VAL --> CONTROLLER --> SVC
+    CONTROLLER <--> L1
+    SVC <--> DB
+    SVC --> RES["JSON Response"]
+```
+
+## [AUTH] Authentication
+
+All requests require an `X-API-KEY` Header. You can manage your API keys in your Portals section.
 
 ```http
 X-API-KEY: your_api_key_here
@@ -14,151 +47,151 @@ X-API-KEY: your_api_key_here
 
 ![API Portal](images/api_portal.png)
 
-## [LIVE] Trạng thái Hệ thống (Live State)
+## [LIVE] System Status (Live State)
 
-| Phương thức | Endpoint | Mô tả |
+| Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/v1/live/state` | Trạng thái tổng quát của mạng lưới cảm biến và vệ tinh. |
-| `GET` | `/api/v1/health` | Kiểm tra trạng thái sẵn sàng (Liveness check). |
-| `GET` | `/api/v1/health/system`| Chỉ số chi tiết về hạ tầng (DB, Redis, RAM). |
+| `GET` | `/api/v1/live/state` | General status of sensor and satellite networks. |
+| `GET` | `/api/v1/health` | Readiness status check (Liveness check). |
+| `GET` | `/api/v1/health/system`| Detailed infrastructure metrics (DB, Redis, RAM). |
 
 ---
 
-## [SAT] Vệ Tinh & Quỹ Đạo (Satellites)
+## [SAT] Satellites & Orbits
 
-| Phương thức | Endpoint | Mô tả |
+| Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/v1/satellites/live` | Danh sách toàn bộ vệ tinh và vị trí hiện tại. |
-| `GET` | `/api/v1/satellites/conjunctions` | Cảnh báo các điểm giao cắt quỹ đạo nguy hiểm. |
-| `GET` | `/api/v1/satellites/{id}/telemetry` | Dữ liệu viễn thám thời gian thực của 1 vệ tinh. |
-| `GET` | `/api/v1/satellites/imagery-history` | Lịch sử ảnh chụp từ vệ tinh (Time-machine). |
-| `GET` | `/api/v1/satellites/{id}/tle` | Dữ liệu TLE (Two-Line Element) thô của vệ tinh. |
+| `GET` | `/api/v1/satellites/live` | List of all satellites and their current positions. |
+| `GET` | `/api/v1/satellites/conjunctions` | Warnings for dangerous orbital crossing points. |
+| `GET` | `/api/v1/satellites/{id}/telemetry` | Real-time telemetry data for a single satellite. |
+| `GET` | `/api/v1/satellites/imagery-history` | Satellite image history (Time-machine). |
+| `GET` | `/api/v1/satellites/{id}/tle` | Raw TLE (Two-Line Element) data for a satellite. |
 
 ---
 
-## [MET] Khí Tượng & Dự Báo (Weather)
+## [MET] Meteorology & Forecasting (Weather)
 
-| Phương thức | Endpoint | Mô tả |
+| Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/v1/weather/latest` | Chỉ số khí tượng mới nhất từ sensor gần nhất. |
-| `GET` | `/api/v1/weather/metrics` | Truy vấn dữ liệu lịch sử theo thời gian. |
-| `GET` | `/api/v1/weather/ground-stations`| Danh sách và trạng thái các trạm mặt đất. |
-| `GET` | `/api/v1/weather/history` | Lịch sử khí tượng chi tiết tại một tọa độ. |
-| `GET` | `/api/v1/weather/heatmap` | Dữ liệu mật độ phân bổ cho bản đồ nhiệt. |
-| `GET` | `/api/v1/weather/forecast` | Dự báo AI cho 48 giờ tới (Hourly). |
-| `GET` | `/api/v1/weather/point-info` | Phân tích sâu tại một điểm (SST, AQI, UV). |
-| `GET` | `/api/v1/weather/trends` | Xu hướng biến đổi khí hậu trong 30 ngày qua. |
+| `GET` | `/api/v1/weather/latest` | Latest meteorological metrics from the nearest sensor. |
+| `GET` | `/api/v1/weather/metrics` | Query historical data over time. |
+| `GET` | `/api/v1/weather/ground-stations`| List and status of ground stations. |
+| `GET` | `/api/v1/weather/history` | Detailed meteorological history at a coordinate. |
+| `GET` | `/api/v1/weather/heatmap` | Distribution density data for heatmaps. |
+| `GET` | `/api/v1/weather/forecast` | AI forecast for the next 48 hours (Hourly). |
+| `GET` | `/api/v1/weather/point-info` | Deep analysis at a point (SST, AQI, UV). |
+| `GET` | `/api/v1/weather/trends` | Climate trends over the past 30 days. |
 
 ---
 
-## [STORM] Theo Dõi Thiên Tai (Storms & Risk)
+## [STORM] Disaster Tracking (Storms & Risk)
 
-| Phương thức | Endpoint | Mô tả |
+| Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/v1/weather/storms` | Danh sách các áp thấp và bão đang hoạt động. |
-| `GET` | `/api/v1/weather/storms/{id}` | Thông số chi tiết về sức gió, lộ trình bão. |
-| `GET` | `/api/v1/weather/storms/{id}/vortex`| Phân tích cấu trúc lõi và mắt bão. |
-| `GET` | `/api/v1/weather/risk-areas` | Các khu vực nằm trong vùng cảnh báo đỏ. |
+| `GET` | `/api/v1/weather/storms` | List of active depressions and storms. |
+| `GET` | `/api/v1/weather/storms/{id}` | Detailed parameters on wind speed, storm path. |
+| `GET` | `/api/v1/weather/storms/{id}/vortex`| Analysis of core and eye wall structures. |
+| `GET` | `/api/v1/weather/risk-areas` | Areas within Red Warning zones. |
 
 ---
 
-## [ALRT] Logic Cảnh Báo (Alerts)
+## [ALRT] Warning Logic (Alerts)
 
-| Phương thức | Endpoint | Mô tả |
+| Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/v1/alerts/rules` | Danh sách các quy tắc cảnh báo (Condition Engine). |
-| `POST`| `/api/v1/alerts/rules` | Tạo mới một quy tắc logic cảnh báo. |
-| `GET` | `/api/v1/alerts/history` | Nhật ký các thông báo đã gửi cho người dùng. |
+| `GET` | `/api/v1/alerts/rules` | List of warning rules (Condition Engine). |
+| `POST`| `/api/v1/alerts/rules` | Create a new alert logic rule. |
+| `GET` | `/api/v1/alerts/history` | Log of notifications sent to users. |
 
 ---
 
-## [OPS] Quản Lý Nhiệm Vụ (Mission Control)
+## [OPS] Mission Control
 
-| Phương thức | Endpoint | Mô tả |
+| Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/v1/mission-control/files` | Quản lý tệp tin truyền từ vệ tinh về trạm. |
-| `POST`| `/api/v1/mission-control/upload`| Tải tệp tin lên trung tâm dữ liệu. |
-| `GET` | `/api/v1/reports` | Kho báo cáo khoa học định kỳ (PDF/JSON). |
-| `GET` | `/api/v1/reports/{file}/download`| Tải xuống báo cáo chi tiết. |
+| `GET` | `/api/v1/mission-control/files` | Manage files transmitted from satellites to stations. |
+| `POST`| `/api/v1/mission-control/upload`| Upload files to the data center. |
+| `GET` | `/api/v1/reports` | Periodic scientific report repository (PDF/JSON). |
+| `GET` | `/api/v1/reports/{file}/download`| Download detailed reports. |
 
 ---
 
-## [FIN] Thanh Toán & Hàng Hải (Billing & Marine)
+## [FIN] Billing & Marine
 
-| Phương thức | Endpoint | Mô tả |
+| Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/v1/marine/vessels` | Theo dõi tàu thuyền tích hợp dữ liệu AIS. |
-| `GET` | `/api/v1/plans` | Thông tin các gói PRO/Enterprise. |
-| `POST`| `/api/v1/payments/checkout` | Khởi tạo giao dịch nâng cấp tài khoản. |
+| `GET` | `/api/v1/marine/vessels` | Vessel tracking integrated with AIS data. |
+| `GET` | `/api/v1/plans` | Information on PRO/Enterprise plans. |
+| `POST`| `/api/v1/payments/checkout` | Initialize account upgrade transactions. |
 
 ---
 
-## [ADM] Quản Lý Vệ Tinh & Trạm (Admin Assets)
+## [ADM] Satellites & Ground Stations (Admin Assets)
 
-Các đầu cuối dành cho khu vực quản trị, yêu cầu quyền `admin`.
+Endpoints for the administrative area, requiring `admin` permissions.
 
-| Phương thức | Endpoint | Mô tả |
+| Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/admin/satellites` | Liệt kê danh sách vệ tinh trong hệ thống quản lý. |
-| `POST`| `/admin/satellites` | Đăng ký vệ tinh mới vào mạng lưới. |
-| `PUT` | `/admin/satellites/{satellite}` | Cập nhật thông số TLE hoặc trạng thái vệ tinh. |
-| `GET` | `/admin/ground-stations` | Quản lý hạ tầng trạm mặt đất toàn cầu. |
-| `POST`| `/admin/ground-stations` | Thiết lập trạm thu phát mới. |
+| `GET` | `/admin/satellites` | List satellites in the management system. |
+| `POST`| `/admin/satellites` | Register a new satellite into the network. |
+| `PUT` | `/admin/satellites/{satellite}` | Update TLE parameters or satellite status. |
+| `GET` | `/admin/ground-stations` | Manage global ground station infrastructure. |
+| `POST`| `/admin/ground-stations` | Set up a new transceiver station. |
 
 ---
 
-## [ADM] Quản Trị Hệ Thống & Người Dùng (System Admin)
+## [ADM] System & User Administration (System Admin)
 
-| Phương thức | Endpoint | Mô tả |
+| Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/admin/users` | Danh sách người dùng và phân quyền truy cập. |
-| `POST`| `/admin/users` | Tạo tài khoản người dùng/doanh nghiệp mới. |
-| `GET` | `/admin/api-keys` | Quản lý và thu hồi các khóa API của khách hàng. |
-| `GET` | `/admin/system/audit-logs` | Nhật ký hoạt động và truy vết thay đổi hệ thống. |
-| `GET` | `/admin/system/health` | Giám sát chi tiết SLA và tình trạng phần cứng. |
+| `GET` | `/admin/users` | List of users and access permissions. |
+| `POST`| `/admin/users` | Create new user/enterprise accounts. |
+| `GET` | `/admin/api-keys` | Manage and revoke customer API keys. |
+| `GET` | `/admin/system/audit-logs` | Activity logs and system change tracking. |
+| `GET` | `/admin/system/health` | Detailed SLA monitoring and hardware health. |
 
 ---
 
-## [ADM] Tài Chính & Cảnh Báo (Billing & Alert Settings)
+## [ADM] Finance & Alert Settings (Billing & Alert Settings)
 
-| Phương thức | Endpoint | Mô tả |
+| Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/admin/billing` | Quản lý hóa đơn và doanh thu từ các gói SaaS. |
-| `GET` | `/admin/alerts/settings` | Cấu hình tham số ngưỡng cho Engine rủi ro. |
-| `GET` | `/admin/alerts/rules` | Quản lý các quy tắc logic mặc định toàn hệ thống. |
+| `GET` | `/admin/billing` | Manage invoices and revenue from SaaS plans. |
+| `GET` | `/admin/alerts/settings` | Configure threshold parameters for the Risk Engine. |
+| `GET` | `/admin/alerts/rules` | Manage default system-wide logical rules. |
 
 ---
 
-## [INT] API Bản Đồ Chiến Thuật (Internal Map)
+## [INT] Tactical Map API (Internal Map)
 
-| Endpoint | Mô tả | Tham số |
+| Endpoint | Description | Parameters |
 | :--- | :--- | :--- |
-| `/api/internal-map/satellites` | Stream dữ liệu vệ tinh tốc độ cao. | `token` |
-| `/api/internal-map/ground-stations`| Render trạm mặt đất. | `token` |
-| `/api/internal-map/storms` | Overlay bão thời gian thực. | `token` |
-| `/api/internal-map/point-info` | Thông tin điểm click trên Globe. | `lat`, `lng`, `token` |
-| `/api/internal-map/forecast` | Forecast cho Meteogram dashboard. | `lat`, `lng`, `token` |
+| `/api/internal-map/satellites` | High-speed satellite data stream. | `token` |
+| `/api/internal-map/ground-stations`| Ground station rendering. | `token` |
+| `/api/internal-map/storms` | Real-time storm overlay. | `token` |
+| `/api/internal-map/point-info` | Point-of-click information on the Globe. | `lat`, `lng`, `token` |
+| `/api/internal-map/forecast` | Forecast for Meteogram dashboard. | `lat`, `lng`, `token` |
 
 ![API Documentation](images/api_docs.png)
 
 ---
 
-## [AI] Microservice AI Core (:8001)
+## [AI] AI Core Microservice (:8001)
 
-| Phương thức | Endpoint | Mô tả |
+| Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `POST` | `/analyze` | Phân tích spectral hình ảnh vệ tinh. |
-| `GET` | `/` | Liveness & Heartbeat của AI Core. |
+| `POST` | `/analyze` | Satellite spectral image analysis. |
+| `GET` | `/` | Liveness & Heartbeat of AI Core. |
 
 ---
 
-## [SYS] Hạ Tầng & Vận Hành (Infrastructure)
+## [SYS] Infrastructure & Operations
 
-| Phương thức | Endpoint | Mô tả |
+| Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/horizon` | Dashboard quản lý hàng đợi và worker. |
+| `GET` | `/horizon` | Dashboard for queue and worker management. |
 | `GET` | `/up` | Laravel Health Check (V8.3+). |
-| `GET` | `/sanctum/csrf-cookie` | Khởi tạo cookie xác thực cho SPA/Frontend. |
+| `GET` | `/sanctum/csrf-cookie` | Initialize authentication cookie for SPA/Frontend. |
 
 ---
 [🏠 Home](Home) | [🏗️ Architecture](Architecture) | [🚀 Algorithms](Algorithms)
